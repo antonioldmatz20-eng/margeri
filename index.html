@@ -214,7 +214,7 @@ display:none;
 
 <div class="admin-panel">
 
-<div id="loginBox">
+<div id="loginBox" class="hidden">
 <input type="email" id="adminEmail" placeholder="Correo administrador">
 <input type="password" id="adminPassword" placeholder="Contraseña">
 <button class="btn" onclick="loginAdmin()">Iniciar sesión</button>
@@ -410,11 +410,19 @@ alert(error.message);
 auth.onAuthStateChanged((user)=>{
 
 if(user){
+
+console.log('Admin autenticado');
+
 document.getElementById('loginBox').classList.add('hidden');
 document.getElementById('adminBox').classList.remove('hidden');
+
 }else{
+
+console.log('No hay sesión');
+
 document.getElementById('loginBox').classList.remove('hidden');
 document.getElementById('adminBox').classList.add('hidden');
+
 }
 
 });
@@ -449,11 +457,17 @@ button.innerText = 'Subiendo...';
 
 const fileName = Date.now() + '-' + file.name;
 
-const storageRef = storage.ref().child('productos/' + fileName);
+const storageRef = firebase.storage().ref('productos/' + fileName);
+
+console.log('Subiendo imagen...');
 
 const snapshot = await storageRef.put(file);
 
+console.log('Imagen subida');
+
 const image = await snapshot.ref.getDownloadURL();
+
+console.log('Guardando producto en Firestore');
 
 await db.collection('productos').add({
 name:name,
@@ -462,6 +476,8 @@ category:category,
 image:image,
 createdAt:new Date()
 });
+
+console.log('Producto guardado correctamente');
 
 alert('Producto agregado correctamente');
 
