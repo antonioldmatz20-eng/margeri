@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Margeri Accesorios</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+background:#fff7fa;
+color:#222;
+}
+
+header{
+padding:30px;
+background:white;
+position:sticky;
+top:0;
+z-index:999;
+box-shadow:0 5px 20px rgba(0,0,0,.05);
+}
+
+header h1{
+font-size:32px;
+}
+
+.hero{
+padding:80px 20px;
+text-align:center;
+}
+
+.hero h2{
+font-size:52px;
+margin-bottom:20px;
+}
+
+.hero p{
+max-width:700px;
+margin:auto;
+font-size:18px;
+opacity:.7;
+}
+
+.section{
+padding:60px 20px;
+}
+
+.section-title{
+text-align:center;
+font-size:40px;
+margin-bottom:50px;
+}
+
+.filters{
+display:flex;
+justify-content:center;
+gap:15px;
+flex-wrap:wrap;
+margin-bottom:40px;
+}
+
+.filters button,
+.btn{
+background:#111;
+color:white;
+border:none;
+padding:14px 22px;
+border-radius:14px;
+cursor:pointer;
+font-weight:600;
+}
+
+.products{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+gap:30px;
+max-width:1200px;
+margin:auto;
+}
+
+.card{
+background:white;
+border-radius:25px;
+overflow:hidden;
+box-shadow:0 10px 30px rgba(0,0,0,.08);
+}
+
+.card img{
+width:100%;
+height:280px;
+object-fit:cover;
+}
+
+.card-content{
+padding:25px;
+}
+
+.card-content h3{
+margin-bottom:10px;
+}
+
+.price{
+font-size:22px;
+font-weight:700;
+margin-bottom:15px;
+}
+
+#cartButton{
+position:fixed;
+right:25px;
+bottom:25px;
+background:#111;
+color:white;
+border:none;
+padding:18px 24px;
+border-radius:50px;
+font-weight:700;
+cursor:pointer;
+z-index:9999;
+}
+
+#cart{
+position:fixed;
+top:0;
+right:-450px;
+width:400px;
+height:100vh;
+background:white;
+box-shadow:-10px 0 30px rgba(0,0,0,.1);
+padding:30px;
+transition:.4s;
+z-index:99999;
+overflow-y:auto;
+}
+
+#cart h2{
+margin-bottom:25px;
+}
+
+.cart-item{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:10px;
+margin-bottom:20px;
+padding-bottom:20px;
+border-bottom:1px solid #eee;
+}
+
+.admin-panel{
+max-width:800px;
+margin:auto;
+background:white;
+padding:40px;
+border-radius:25px;
+box-shadow:0 10px 30px rgba(0,0,0,.08);
+}
+
+input,select{
+width:100%;
+padding:15px;
+margin-bottom:20px;
+border-radius:12px;
+border:1px solid #ddd;
+}
+
+.hidden{
+display:none;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Margeri Accesorios ✨</h1>
+</header>
+
+<section class="hero">
+<h2>Accesorios únicos para ti</h2>
+<p>Descubre collares, aretes, pulseras y más con un diseño elegante y moderno.</p>
+</section>
+
+<section class="section">
+<h2 class="section-title">Productos</h2>
+
+<div class="filters">
+<button onclick="filterProducts('Todos')">Todos</button>
+<button onclick="filterProducts('Collares')">Collares</button>
+<button onclick="filterProducts('Aretes')">Aretes</button>
+<button onclick="filterProducts('Pulseras')">Pulseras</button>
+<button onclick="filterProducts('Anillos')">Anillos</button>
+</div>
+
+<div class="products" id="products"></div>
+</section>
+
+<section class="section">
+<h2 class="section-title">Administrador</h2>
+
+<div class="admin-panel">
+
+<div id="loginBox">
+<input type="email" id="adminEmail" placeholder="Correo administrador">
+<input type="password" id="adminPassword" placeholder="Contraseña">
+<button class="btn" onclick="loginAdmin()">Iniciar sesión</button>
+</div>
+
+<div id="adminBox" class="hidden">
+<h3 style="margin-bottom:20px;">Agregar producto</h3>
+
+<input type="text" id="productName" placeholder="Nombre del producto">
+<input type="number" id="productPrice" placeholder="Precio">
+
+<select id="productCategory">
+<option>Collares</option>
+<option>Aretes</option>
+<option>Pulseras</option>
+<option>Anillos</option>
+</select>
+
+<input type="file" id="productImage">
+
+<button class="btn" onclick="addProduct()">Guardar producto</button>
+
+<h3 style="margin-top:40px;margin-bottom:20px;">Productos guardados</h3>
+<div id="adminProducts"></div>
+</div>
+
+</div>
+</section>
+
+<button id="cartButton" onclick="toggleCart()">
+🛒 Carrito
+</button>
+
+<div id="cart">
+<button class="btn" onclick="toggleCart()" style="margin-bottom:20px;">
+Cerrar
+</button>
+
+<h2>Tu carrito</h2>
+
+<div id="cartItems"></div>
+
+<h3 id="cartTotal">Total: $0 MXN</h3>
+</div>
+
+<script>
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCIAe49w6Z-ukQnzMX9UJc_7Rp3sFGjnQY",
+  authDomain: "margeriaccesorios-1a7e6.firebaseapp.com",
+  databaseURL: "https://margeriaccesorios-1a7e6-default-rtdb.firebaseio.com",
+  projectId: "margeriaccesorios-1a7e6",
+  storageBucket: "margeriaccesorios-1a7e6.firebasestorage.app",
+  messagingSenderId: "608072948116",
+  appId: "1:608072948116:web:83a4295e0cbec68681d781",
+  measurementId: "G-WNNX8ZQMZ0"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const db = firebase.firestore();
+const storage = firebase.storage();
+const auth = firebase.auth();
+
+let products = [];
+let cart = [];
+
+function toggleCart(){
+
+const cartPanel = document.getElementById('cart');
+
+if(cartPanel.style.right === '0px'){
+cartPanel.style.right = '-450px';
+}else{
+cartPanel.style.right = '0px';
+}
+
+}
+
+function updateCart(){
+
+const cartItems = document.getElementById('cartItems');
+const cartTotal = document.getElementById('cartTotal');
+
+cartItems.innerHTML = '';
+
+let total = 0;
+
+cart.forEach((item,index)=>{
+
+total += item.price;
+
+cartItems.innerHTML += `
+<div class="cart-item">
+<div>
+<strong>${item.name}</strong><br>
+$${item.price} MXN
+</div>
+<button class="btn" onclick="removeFromCart(${index})">X</button>
+</div>
+`;
+
+});
+
+cartTotal.innerHTML = `Total: $${total} MXN`;
+
+}
+
+function addToCart(index){
+
+cart.push(products[index]);
+
+updateCart();
+
+toggleCart();
+
+}
+
+function removeFromCart(index){
+
+cart.splice(index,1);
+updateCart();
+
+}
+
+function renderProducts(filter='Todos'){
+
+const container = document.getElementById('products');
+container.innerHTML = '';
+
+let filtered = products;
+
+if(filter !== 'Todos'){
+filtered = products.filter(p=>p.category===filter);
+}
+
+filtered.forEach((product,index)=>{
+
+container.innerHTML += `
+<div class="card">
+<img src="${product.image}">
+<div class="card-content">
+<h3>${product.name}</h3>
+<div class="price">$${product.price} MXN</div>
+<button class="btn" onclick="addToCart(${index})">
+Agregar al carrito
+</button>
+</div>
+</div>
+`;
+
+});
+
+renderAdminProducts();
+
+}
+
+function filterProducts(category){
+renderProducts(category);
+}
+
+async function loadProducts(){
+
+const snapshot = await db.collection('productos').get();
+
+products = [];
+
+snapshot.forEach(doc=>{
+products.push({id:doc.id,...doc.data()});
+});
+
+renderProducts();
+
+}
+
+async function loginAdmin(){
+
+const email = document.getElementById('adminEmail').value;
+const password = document.getElementById('adminPassword').value;
+
+try{
+
+await auth.signInWithEmailAndPassword(email,password);
+
+alert('Bienvenido administrador');
+
+}catch(error){
+alert(error.message);
+}
+
+}
+
+auth.onAuthStateChanged((user)=>{
+
+if(user){
+document.getElementById('loginBox').classList.add('hidden');
+document.getElementById('adminBox').classList.remove('hidden');
+}else{
+document.getElementById('loginBox').classList.remove('hidden');
+document.getElementById('adminBox').classList.add('hidden');
+}
+
+});
+
+async function addProduct(){
+
+try{
+
+const name = document.getElementById('productName').value.trim();
+const price = parseInt(document.getElementById('productPrice').value);
+const category = document.getElementById('productCategory').value;
+const file = document.getElementById('productImage').files[0];
+
+if(!name){
+alert('Escribe un nombre');
+return;
+}
+
+if(!price || price <= 0){
+alert('Escribe un precio válido');
+return;
+}
+
+if(!file){
+alert('Selecciona una imagen');
+return;
+}
+
+const button = event.target;
+button.disabled = true;
+button.innerText = 'Subiendo...';
+
+const fileName = Date.now() + '-' + file.name;
+
+const storageRef = storage.ref().child('productos/' + fileName);
+
+const snapshot = await storageRef.put(file);
+
+const image = await snapshot.ref.getDownloadURL();
+
+await db.collection('productos').add({
+name:name,
+price:price,
+category:category,
+image:image,
+createdAt:new Date()
+});
+
+alert('Producto agregado correctamente');
+
+// limpiar formulario
+
+document.getElementById('productName').value = '';
+document.getElementById('productPrice').value = '';
+document.getElementById('productImage').value = '';
+
+await loadProducts();
+
+button.disabled = false;
+button.innerText = 'Guardar producto';
+
+}catch(error){
+
+console.error(error);
+alert('Error al guardar producto: ' + error.message);
+
+const btn = document.querySelector('#adminBox .btn');
+if(btn){
+btn.disabled = false;
+btn.innerText = 'Guardar producto';
+}
+
+}
+}
+
+async function deleteProduct(id){
+
+await db.collection('productos').doc(id).delete();
+
+alert('Producto eliminado');
+
+loadProducts();
+
+}
+
+function renderAdminProducts(){
+
+const container = document.getElementById('adminProducts');
+
+if(!container) return;
+
+container.innerHTML = '';
+
+products.forEach(product=>{
+
+container.innerHTML += `
+<div class="cart-item">
+<div style="display:flex;align-items:center;gap:15px;">
+<img src="${product.image}" style="width:70px;height:70px;object-fit:cover;border-radius:15px;">
+<div>
+<strong>${product.name}</strong><br>
+$${product.price} MXN
+</div>
+</div>
+<button class="btn" onclick="deleteProduct('${product.id}')">
+Eliminar
+</button>
+</div>
+`;
+
+});
+
+}
+
+loadProducts();
+
+</script>
+
+</body>
+</html>
